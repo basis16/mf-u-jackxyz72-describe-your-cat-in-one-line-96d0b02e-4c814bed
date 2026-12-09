@@ -41,6 +41,12 @@ if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(line)) {
   console.error("entry.txt contains control characters");
   process.exit(1);
 }
+// No leading or trailing whitespace: padding would count toward the
+// 200-character gate without adding anything to the line.
+if (line !== line.trim()) {
+  console.error("entry.txt must not start or end with whitespace");
+  process.exit(1);
+}
 
 const outDir = resolve(process.env.MAKEFUN_OUTPUT_DIR ?? "/output");
 mkdirSync(outDir, { recursive: true });
