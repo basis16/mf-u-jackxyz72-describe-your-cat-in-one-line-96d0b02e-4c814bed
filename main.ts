@@ -7,7 +7,18 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const source = readFileSync(join(here, "entry.txt"), "utf8");
+
+// Strict UTF-8: reject invalid byte sequences instead of silently
+// replacing them, so the bytes we write are exactly the bytes we read.
+let source: string;
+try {
+  source = new TextDecoder("utf-8", { fatal: true }).decode(
+    readFileSync(join(here, "entry.txt")),
+  );
+} catch {
+  console.error("entry.txt is not valid UTF-8");
+  process.exit(1);
+}
 
 // Keep exactly one line: strip a single trailing newline, nothing else.
 const line = source.replace(/\r?\n$/, "");
@@ -22,6 +33,12 @@ if ([...line].length > 200) {
 }
 if (line.includes("\n") || line.includes("\r")) {
   console.error("entry.txt must be a single line");
+  process.exit(1);
+}
+// No control characters: the gate counts visible text, and a stray
+// control byte would silently change what the judge reads.
+if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(line)) {
+  console.error("entry.txt contains control characters");
   process.exit(1);
 }
 
